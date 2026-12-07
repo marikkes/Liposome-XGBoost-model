@@ -6,6 +6,13 @@ PUBCHEM_API_SYNONYMS = {
     "Glatiramer acetate": [
         "Glatiramer (acetate)",
     ],
+    "RLX2": [
+        "Human relaxin 2",
+    ],
+    "ELAAWCRWGFLLALLPPGIAG (P5 peptide)": [
+        "Elaawcrwgfllallppgiag",
+        "ELAAWCRWGFLLALLPPGIAG",
+    ],
 }
 
 PUBCHEM_LIPID_SYNONYMS = {
@@ -43,5 +50,20 @@ PUBCHEM_LIPID_SYNONYMS = {
     "Soy PC": [
         "L-α-phosphatidylcholine (Soy)",
         "L-alpha-phosphatidylcholine (Soy)",
+    ],
+    "DCP": [
+        "Dicetyl Phosphate",
+    ],
+    "Sp80": [
+        "Sorbitan monooleate", 
+        "Span #80 (Sorbitan monooleate)",
+        "[2-[(2R,3R,4S)-3,4-dihydroxyoxolan-2-yl]-2-hydroxyethyl] (Z)-octadec-9-enoate",
+    ],
+    "DSPE-PEG": [
+        "Mpeg-2000-dspe",
+        "PEG2000-DSPE",
+    ],
+    "Tween 80": [
+        "DTXSID10864155",
     ],
 }

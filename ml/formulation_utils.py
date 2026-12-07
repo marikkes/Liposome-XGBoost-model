@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import warnings
 
 from lipid_utils import get_available_lipids, lipid_name_from_column, lipid_column_from_name, sort_lipids
 from sklearn.neighbors import NearestNeighbors
@@ -10,6 +11,247 @@ from classes.experiment_config import ExperimentConfig
 import joblib
 
 from classes.pca_model import PCAModel
+
+# -----------------------------
+# Default process profile
+# -----------------------------
+
+DEFAULT_PROCESS_PROFILE = {
+
+    # Primary preparation method
+    "method": "Thin-film hydration",
+
+    # Hydration conditions
+    "hydration_ph": 7.4,
+    "hydration_temp_c": 60.0,
+
+    # API loading
+    "api_loading_route": "Aqueous co-hydration of lipid film",
+
+    # Media and solvents
+    "hydration_medium": "PBS",
+    "organic_solvent": "Chloroform",
+
+    # Additional processing
+    "post_pegylation": 0,
+    "post_pegylation_duration_h": 0.0,
+
+    "lyophilization": 0,
+
+    "extrusion_performed": 1,
+    "extrusion_pore_nm": 100.0,
+
+    "sonication": 0,
+
+    "coating": 0,
+    "coating_layer_1": None,
+    "coating_layer_2": None,
+
+    # No dehydration-rehydration cycles assumed
+    "dr_cycles": 0,
+    "rehydration_medium": None,
+}
+
+# -----------------------------
+# Process feature identification
+# -----------------------------
+
+PROCESS_NUMERIC_FEATURES = {
+    "hydration_ph",
+    "hydration_temp_c",
+    "hydration_temp_room",
+    "post_pegylation",
+    "lyophilization",
+    "extrusion_performed",
+    "sonication",
+    "coating",
+    "dr_cycles",
+    "post_pegylation_duration_h",
+    "extrusion_pore_nm",
+    "n_coating_layers",
+}
+
+PROCESS_CATEGORICAL_PREFIXES = (
+    "method_",
+    "api_loading_route_",
+    "coating_layer_1_",
+    "coating_layer_2_",
+    "organic_solvent_",
+    "hydration_medium_",
+    "rehydration_medium_",
+)
+
+def get_process_feature_columns(X_columns):
+
+    return [
+        col for col in X_columns
+        if (
+            col in PROCESS_NUMERIC_FEATURES
+            or col in {
+                f"{name}_missing"
+                for name in PROCESS_NUMERIC_FEATURES
+            }
+            or col.startswith(PROCESS_CATEGORICAL_PREFIXES)
+        )
+    ]
+
+# -----------------------------
+# Build default process profile
+# -----------------------------
+
+def build_default_process_profile(X):
+
+    process_cols = get_process_feature_columns(X.columns)
+
+    if not process_cols:
+        raise ValueError(
+            "No process features found in the training dataset."
+        )
+
+    # Initialize all process features to zero
+    profile = {
+        col: 0.0
+        for col in process_cols
+    }
+
+    # ---------- Numeric features ----------
+
+    numeric_settings = {
+        "hydration_ph": DEFAULT_PROCESS_PROFILE["hydration_ph"],
+        "hydration_temp_c": DEFAULT_PROCESS_PROFILE["hydration_temp_c"],
+        "hydration_temp_room": 0.0,
+
+        "post_pegylation": DEFAULT_PROCESS_PROFILE["post_pegylation"],
+        "post_pegylation_duration_h": DEFAULT_PROCESS_PROFILE["post_pegylation_duration_h"],
+
+        "lyophilization": DEFAULT_PROCESS_PROFILE["lyophilization"],
+
+        "extrusion_performed": DEFAULT_PROCESS_PROFILE["extrusion_performed"],
+        "extrusion_pore_nm": DEFAULT_PROCESS_PROFILE["extrusion_pore_nm"],
+
+        "sonication": DEFAULT_PROCESS_PROFILE["sonication"],
+
+        "coating": DEFAULT_PROCESS_PROFILE["coating"],
+        "n_coating_layers": 0.0,
+
+        "dr_cycles": DEFAULT_PROCESS_PROFILE["dr_cycles"],
+    }
+
+    for col, value in numeric_settings.items():
+
+        if col not in profile:
+            raise ValueError(
+                f"Expected process feature '{col}' not found in X."
+            )
+
+        profile[col] = float(value)
+
+    # All specified process values are known.
+    # Not-applicable parameters are represented as zero.
+    for col in PROCESS_NUMERIC_FEATURES:
+
+        missing_col = f"{col}_missing"
+
+        if missing_col in profile:
+            profile[missing_col] = 0.0
+
+    # ---------- Primary preparation method ----------
+
+    method = DEFAULT_PROCESS_PROFILE["method"]
+
+    method_col = f"method_{method}"
+
+    if method_col not in profile:
+        available = [
+            col for col in process_cols
+            if col.startswith("method_")
+        ]
+
+        raise ValueError(
+            f"Preparation method '{method}' is not represented "
+            f"in the training features. Available: {available}"
+        )
+
+    profile[method_col] = 1.0
+
+    # ---------- Categorical features ----------
+
+    def set_category(prefix, label):
+
+        category_col = f"{prefix}_{label}"
+
+        if category_col in profile:
+            profile[category_col] = 1.0
+
+        else:
+            # Rare categories may have been grouped as "other"
+            other_col = f"{prefix}_other"
+
+            if other_col in profile:
+                profile[other_col] = 1.0
+
+                warnings.warn(
+                    f"'{label}' under {prefix} is not a separate "
+                    "training feature. Using the 'other' category."
+                )
+
+            else:
+                raise ValueError(
+                    f"Category '{label}' under '{prefix}' "
+                    "cannot be represented by the trained model."
+                )
+
+    # API loading route
+    set_category(
+        "api_loading_route",
+        "film_hydration"
+    )
+
+    # Hydration medium
+    set_category(
+        "hydration_medium",
+        "pbs"
+    )
+
+    # Organic solvent
+    set_category(
+        "organic_solvent",
+        "chloroform"
+    )
+
+    # Coating layers are not applicable (coating = 0).
+    # Rehydration medium is not applicable (dr_cycles = 0).
+    # All corresponding categorical features therefore remain zero.
+
+    # ---------- Check numerical values against training range ----------
+
+    for col in [
+        "hydration_ph",
+        "hydration_temp_c",
+        "extrusion_pore_nm",
+    ]:
+
+        observed = pd.to_numeric(
+            X[col],
+            errors="coerce"
+        ).dropna()
+
+        value = profile[col]
+
+        if not observed.empty:
+
+            lower = observed.min()
+            upper = observed.max()
+
+            if value < lower or value > upper:
+
+                warnings.warn(
+                    f"Default {col} = {value} is outside the "
+                    f"training range [{lower}, {upper}]. "
+                    "Predictions may involve extrapolation."
+                )
+
+    return profile
 
 def normalize_weights(weights):
     weights = np.array(weights, dtype=float)
@@ -27,15 +269,51 @@ def sort_lipid_weight_pairs(lipids, weights):
 
     return sorted_lipids, sorted_weights
 
-def load_pca_model(n_components):
-    model_path = Path(__file__).resolve().parent.parent / "models" / "lipid_pca_model.joblib"
+def load_pca_model(n_components, available_lipids=None):
+
+    model_path = (
+        Path(__file__).resolve().parent.parent
+        / "models"
+        / "lipid_pca_model.joblib"
+    )
+
     pca_model = joblib.load(model_path)
 
-    lipid_names = pca_model["lipid_names"]
-    lipid_scores = pca_model["scores"][:, :n_components]
+    lipid_names = np.asarray(pca_model["lipid_names"])
+    lipid_scores = np.asarray(pca_model["scores"])[:, :n_components]
+
     pca = pca_model["pca"]
 
-    nn = NearestNeighbors(n_neighbors=len(lipid_names))
+    # Restrict PCA candidates to lipids available in XGBoost
+    if available_lipids is not None:
+
+        allowed = set(available_lipids)
+
+        keep = np.array([
+            name in allowed
+            for name in lipid_names
+        ])
+
+        excluded = lipid_names[~keep].tolist()
+
+        lipid_names = lipid_names[keep]
+        lipid_scores = lipid_scores[keep]
+
+        if len(lipid_names) == 0:
+            raise ValueError(
+                "No PCA lipids overlap with the available "
+                "XGBoost lipid features."
+            )
+
+        print("\nPCA lipid selection:")
+        print(f"Available lipids: {len(lipid_names)}")
+        print(f"Excluded lipids: {excluded}")
+
+    # Rebuild nearest-neighbour model using filtered lipids
+    nn = NearestNeighbors(
+        n_neighbors=len(lipid_names)
+    )
+
     nn.fit(lipid_scores)
 
     return PCAModel(
@@ -125,6 +403,7 @@ def generate_candidates(config: ExperimentConfig):
                 np.log10(config.api_ratio_max),
             ),
             api_profile=config.api_profile,
+            process_profile=config.process_profile,
         )
 
         candidates.append(row)
@@ -143,23 +422,64 @@ def choose_lipids(config: ExperimentConfig):
         )
     return chosen
 
-def build_formulation_row(X_columns, chosen_lipids, weights, api_ratio, api_profile=None):
+def build_formulation_row(
+    X_columns,
+    chosen_lipids,
+    weights,
+    api_ratio,
+    api_profile=None,
+    process_profile=None
+):
+
     row = dict.fromkeys(X_columns, 0.0)
 
+    # ---------- Lipid features ----------
+
     for lipid, w in zip(chosen_lipids, weights):
+
         lipid_column = lipid_column_from_name(lipid)
 
         if lipid_column not in row:
             raise ValueError(
                 f"Lipid column {lipid_column} not found in X_columns"
             )
+
         row[lipid_column] = float(w)
 
     row["n_lipids"] = len(chosen_lipids)
     row["api_to_lipid_ratio"] = float(api_ratio)
 
+    # ---------- Fixed process features ----------
+
+    process_cols = get_process_feature_columns(X_columns)
+
+    if process_cols:
+
+        if process_profile is None:
+            raise ValueError(
+                "A process profile must be supplied because "
+                "the training dataset contains process features."
+            )
+
+        missing = [
+            col for col in process_cols
+            if col not in process_profile
+        ]
+
+        if missing:
+            raise ValueError(
+                f"Process profile is missing features: {missing}"
+            )
+
+        for col in process_cols:
+            row[col] = process_profile[col]
+
+    # ---------- API features ----------
+
     if api_profile is not None:
+
         for key, value in api_profile.items():
+
             if key in row:
                 row[key] = value
 

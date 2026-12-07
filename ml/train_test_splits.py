@@ -5,9 +5,10 @@ def create_split(X, y, groups, split_mode="within_api"):
 
     if split_mode == "random":
 
+        indices = np.arange(len(X))
+
         train_idx, test_idx = train_test_split(
-            X,
-            y,
+            indices,
             test_size=0.2,
             random_state=42
         )

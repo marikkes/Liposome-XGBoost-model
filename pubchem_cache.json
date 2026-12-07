@@ -1,0 +1,131 @@
+{
+ "P5 peptide": [
+  {
+   "CID": 171378438,
+   "MolecularFormula": "C123H201N33O35S3",
+   "MolecularWeight": "2798.3",
+   "Title": "Keafwdrclsvinlmsskmlqina"
+  }
+ ],
+ "1,2-dipalmitoyl-sn-glycero-3-phosphocholine": [
+  {
+   "CID": 452110,
+   "MolecularFormula": "C40H80NO8P",
+   "MolecularWeight": "734.0",
+   "Title": "Colfosceril Palmitate"
+  }
+ ],
+ "1,2-distearoyl-sn-glycero-3-phosphoethanolamine": [
+  {
+   "CID": 447078,
+   "MolecularFormula": "C41H82NO8P",
+   "MolecularWeight": "748.1",
+   "Title": "1,2-Distearoyl-sn-glycero-3-phosphoethanolamine"
+  }
+ ],
+ "cholesterol": [
+  {
+   "CID": 5997,
+   "MolecularFormula": "C27H46O",
+   "MolecularWeight": "386.7",
+   "Title": "Cholesterol"
+  }
+ ],
+ "microcin J25": [
+  {
+   "CID": 139584748,
+   "MolecularFormula": "C101H139N23O27",
+   "MolecularWeight": "2107.3",
+   "Title": "Microcin J25"
+  }
+ ],
+ "dicetyl phosphate": [
+  {
+   "CID": 75143,
+   "MolecularFormula": "C32H67O4P",
+   "MolecularWeight": "546.8",
+   "Title": "Dicetyl Phosphate"
+  }
+ ],
+ "insulin human": [
+  {
+   "CID": 118984375,
+   "MolecularFormula": "C257H383N65O77S6",
+   "MolecularWeight": "5808",
+   "Title": "Insulin Human"
+  }
+ ],
+ "1,2-distearoyl-sn-glycero-3-phosphocholine": [
+  {
+   "CID": 94190,
+   "MolecularFormula": "C44H88NO8P",
+   "MolecularWeight": "790.1",
+   "Title": "1,2-Distearoyl-sn-glycero-3-phosphocholine"
+  }
+ ],
+ "DOTAP chloride": [
+  {
+   "CID": 11636182,
+   "MolecularFormula": "C42H80ClNO4",
+   "MolecularWeight": "698.5",
+   "Title": "Dotap chloride"
+  }
+ ],
+ "Liraglutide": [
+  {
+   "CID": 16134956,
+   "MolecularFormula": "C172H265N43O51",
+   "MolecularWeight": "3751",
+   "Title": "Liraglutide"
+  }
+ ],
+ "Micrococcin P1": [
+  {
+   "CID": 91755078,
+   "MolecularFormula": "C48H49N13O9S6",
+   "MolecularWeight": "1144.4",
+   "Title": "Micrococcin P1"
+  }
+ ],
+ "Vancomycin": [
+  {
+   "CID": 14969,
+   "MolecularFormula": "C66H75Cl2N9O24",
+   "MolecularWeight": "1449.2",
+   "Title": "Vancomycin"
+  }
+ ],
+ "1,2-dioleoyl-sn-glycero-3-phosphoethanolamine": [
+  {
+   "CID": 9546757,
+   "MolecularFormula": "C41H78NO8P",
+   "MolecularWeight": "744.0",
+   "Title": "1,2-Dioleoyl-sn-glycero-3-phosphoethanolamine"
+  }
+ ],
+ "cholesteryl hemisuccinate": [
+  {
+   "CID": 65082,
+   "MolecularFormula": "C31H50O4",
+   "MolecularWeight": "486.7",
+   "Title": "Cholesteryl hemisuccinate"
+  }
+ ],
+ "CM3 peptide": [],
+ "calcitonin salmon": [
+  {
+   "CID": 16220016,
+   "MolecularFormula": "C145H240N44O48S2",
+   "MolecularWeight": "3431.9",
+   "Title": "Calcitonin Salmon"
+  }
+ ],
+ "insulin bovine": [
+  {
+   "CID": 16131099,
+   "MolecularFormula": "C254H377N65O75S6",
+   "MolecularWeight": "5734",
+   "Title": "Insulin Beef"
+  }
+ ]
+}

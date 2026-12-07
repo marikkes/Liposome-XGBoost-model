@@ -28,6 +28,66 @@ def main():
             conn
         )
 
+        # -----------------------
+    # Assign lipid functions
+    # -----------------------
+
+    lipid_function_map = {
+
+        # Structural lipids
+        "DPPC": "Structure",
+        "DSPC": "Structure",
+        "DMPC": "Structure",
+        "DAPC": "Structure",
+        "Egg PC": "Structure",
+        "Soy PC": "Structure",
+        "L-alpha-lecithin": "Structure",
+
+        # Membrane-support / helper lipids
+        "DOPE": "Helper",
+        "CHEMS": "Helper",
+        "Chol": "Helper",
+        "Sp80": "Helper",
+        "Tween 80": "Helper",
+        "Palmitic acid": "Helper",
+
+        # Charged lipids
+        "DMPG": "Charge",
+        "DSPG": "Charge",
+        "DPPG": "Charge",
+        "DOTAP": "Charge",
+        "DMTAP": "Charge",
+        "DCP": "Charge",
+        "Stearylamine": "Charge",
+        "Phosphatidyl Glycerol": "Charge",
+
+        # Functionalized lipids
+        "DSPE-PEG": "Functionalized",
+        "MPB-PE": "Functionalized",
+    }
+
+    # Remove accidental leading/trailing whitespace
+    lipids["lipid_name"] = lipids["lipid_name"].astype("string").str.strip()
+
+    # Identify lipids without an assigned function
+    unassigned_mask = ~lipids["lipid_name"].isin(lipid_function_map)
+
+    unassigned = lipids.loc[
+        unassigned_mask,
+        "lipid_name"
+    ].dropna().unique()
+
+    if len(unassigned) > 0:
+        print("\nWARNING: The following lipids have no assigned function:")
+        print(unassigned)
+
+    # Assign functional classes, with a fallback for unknown lipids
+    lipids["lipid_function"] = (
+        lipids["lipid_name"]
+        .map(lipid_function_map)
+        .fillna("Other / unassigned")
+    )
+
 
     #print(lipids.head())
 
@@ -119,15 +179,38 @@ def main():
     print(f"\nPCA results saved to:\n{output_file}")
 
     # -----------------------
+    # Define plot colors
+    # -----------------------
+
+    function_colors = {
+        "Structure": "tab:blue",
+        "Helper": "tab:orange",
+        "Charge": "tab:green",
+        "Functionalized": "tab:purple",
+        "Other / unassigned": "tab:gray",
+    }
+
+    # -----------------------
     # Plot: PC1 vs PC2
     # -----------------------
 
-    plt.figure(figsize=(8,6))
+    plt.figure(figsize=(9, 7))
 
-    plt.scatter(
-        X_pca[:,0],
-        X_pca[:,1]
-    )
+    for category, color in function_colors.items():
+
+        mask = (
+            lipids["lipid_function"]
+            == category
+        )
+
+        plt.scatter(
+            X_pca[mask, 0],
+            X_pca[mask, 1],
+            color=color,
+            label=category,
+            s=60,
+            alpha=0.8
+        )
 
     for i, lipid in enumerate(lipids["lipid_name"]):
         plt.text(
@@ -167,11 +250,22 @@ def main():
         projection="3d"
     )
 
-    ax.scatter(
-        X_pca[:, 0],
-        X_pca[:, 1],
-        X_pca[:, 2]
-    )
+    for category, color in function_colors.items():
+
+        mask = (
+            lipids["lipid_function"]
+            == category
+        )
+
+        ax.scatter(
+            X_pca[mask, 0],
+            X_pca[mask, 1],
+            X_pca[mask, 2],
+            color=color,
+            label=category,
+            s=50,
+            alpha=0.8
+        )
 
     for i, lipid in enumerate(lipids["lipid_name"]):
 
