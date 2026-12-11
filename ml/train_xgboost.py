@@ -12,6 +12,7 @@ from sklearn.metrics import mean_absolute_error, r2_score
 
 import xgboost as xgb
 import optuna
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import joblib
@@ -60,25 +61,31 @@ def main():
     DB_PATH = BASE_DIR / "db" / "work" / "formulations_work.db"
     API_DB_PATH = BASE_DIR / "db" / "work" / "api_properties.db"
     LIPID_DB_PATH = BASE_DIR / "db" / "work" / "lipid_properties.db"
+    DATASET_DB_PATH = BASE_DIR / "db" / "work" / "model_dataset.db"
 
     # ---------- Last datasett ----------
-    X, y, groups = make_dataset(DB_PATH, API_DB_PATH, LIPID_DB_PATH)
+    X, y, groups = make_dataset(DB_PATH, API_DB_PATH, LIPID_DB_PATH, DATASET_DB_PATH, primary_method_filter=None)
 
     print("Dataset:")
     print("X shape:", X.shape)
     print("y shape:", y.shape)
     print()
 
-    # ---------- Split ----------
-    SPLIT_MODE = "within_api" # "random" or "api" or "within_api"
+    # ---------- Experiment configuration ----------
+    config = ExperimentConfig(
+        models=[],
+        X_columns=X.columns,
+        api_db_path=API_DB_PATH,
+        # split_mode="within_api"  # Optional: override the default
+    )
 
+    # ---------- Split ----------
     train_idx, test_idx = create_split(
         X,
         y,
         groups,
-        SPLIT_MODE
+        config.split_mode
     )
-
 
     X_train = X.iloc[train_idx]
     X_test = X.iloc[test_idx]
@@ -144,11 +151,7 @@ def main():
             MODEL_DIR / f"xgb_model_{i}.pkl"
         )
 
-    config = ExperimentConfig(
-            models=models,
-            X_columns=X.columns,
-            api_db_path=API_DB_PATH
-        )
+    config.models = models
     
     if config.lipid_selection_mode == "PCA":
         config.pca_model = load_pca_model(config.n_pca_components)
@@ -164,6 +167,58 @@ def main():
     print(f"MAE: {mae:.2f} EE%-poeng")
     print(f"R² : {r2:.3f}")
     print()
+
+    # Convert to NumPy arrays
+    y_true = np.asarray(y_test).ravel()
+    y_pred_array = np.asarray(y_pred).ravel()
+
+    # Calculate residuals
+    residuals = y_true - y_pred_array
+
+    # Save predictions, including API identity
+    predictions = pd.DataFrame({
+        "API": groups_test.to_numpy(),
+        "Observed_EE": y_true,
+        "Predicted_EE": y_pred_array,
+        "Residual": residuals
+    })
+
+    predictions.to_csv("test_predictions.csv", index=False)
+
+    # Create plots
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+
+    # 1. Predicted vs observed
+    axes[0].scatter(y_true, y_pred_array, alpha=0.8)
+
+    lower = min(y_true.min(), y_pred_array.min())
+    upper = max(y_true.max(), y_pred_array.max())
+
+    axes[0].plot(
+        [lower, upper],
+        [lower, upper],
+        "--",
+        color="gray",
+        label="Perfect prediction"
+    )
+
+    axes[0].set_xlabel("Observed EE (%)")
+    axes[0].set_ylabel("Predicted EE (%)")
+    axes[0].set_title("Predicted vs observed EE")
+    axes[0].legend()
+
+    # 2. Residual plot
+    axes[1].scatter(y_pred_array, residuals, alpha=0.8)
+    axes[1].axhline(0, linestyle="--", color="gray")
+
+    axes[1].set_xlabel("Predicted EE (%)")
+    axes[1].set_ylabel("Residual (percentage points)")
+    axes[1].set_title("Residuals vs predicted EE")
+
+    plt.tight_layout()
+    plt.savefig("model_evaluation.png", dpi=300, bbox_inches="tight")
+    plt.show()
+
 
     # ---------- Feature importance ----------
     feature_importances = np.array([
@@ -202,7 +257,7 @@ def main():
         None,
         {
             "training_model_params": study.best_params,
-            "split_mode": SPLIT_MODE,
+            "split_mode": config.split_mode,
             "n_trials": len(study.trials),
             "n_models": len(models),
         },
@@ -211,6 +266,8 @@ def main():
     )
 
     print(f"\n✅ Run saved to database: {run_db_path}")
+
+    
 
 if __name__ == "__main__":
     main()

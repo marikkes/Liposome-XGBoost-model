@@ -56,7 +56,24 @@ API_LIST = [
     "Ritonavir",
     "Nisin",
     "Granulocyte-Colony Stimulating Factor",
-    "Azithromycin dihydrate"
+    "Azithromycin dihydrate",
+    "Indolicidin",
+    "Val-Pro-Pro",
+    "Adamantylamide dipeptide",
+    "Muramyl dipeptide",
+    "Ovalbumin peptide(323-339)",
+    "Microcin J25",
+    "Azithromycin", #Check difference from Azithromycin dihydrate
+    "Nisin Z",
+    "Salmon calcitonin",
+    "Leuprolide",
+    "Insulin human",
+    "Insulin bovine",
+    "GLP-1",
+    "Human amylin",
+    "Liraglutide",
+    "RLX2",
+    "ELAAWCRWGFLLALLPPGIAG (P5 peptide)",
 ]
 
 def create_empty_database():

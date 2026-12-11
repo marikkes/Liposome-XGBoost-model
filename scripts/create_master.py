@@ -13,24 +13,42 @@ conn = sqlite3.connect(db_path)
 cur = conn.cursor()
 
 cur.execute("""
-CREATE TABLE formulations (
+CREATE TABLE IF NOT EXISTS formulations (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
 
+    source_sr_no TEXT,
+    method TEXT,
+
     lipid_1 TEXT,
+    lipid_1_qty_raw TEXT,
     lipid_1_qty REAL,
+    lipid_1_mol_fraction REAL,
 
     lipid_2 TEXT,
+    lipid_2_qty_raw TEXT,
     lipid_2_qty REAL,
+    lipid_2_mol_fraction REAL,
 
     lipid_3 TEXT,
+    lipid_3_qty_raw TEXT,
     lipid_3_qty REAL,
+    lipid_3_mol_fraction REAL,
+    
+    total_lipid_amount_raw TEXT,
+
+    molar_conversion_method TEXT,
+    molar_conversion_notes TEXT,
+    molar_masses_used TEXT,
 
     api TEXT,
     api_qty REAL,
+    api_qty_raw TEXT,
+    api_to_lipid_ratio REAL,
 
     ee_mean REAL,
     ee_std REAL,
 
+    comments TEXT,
     doi TEXT
 );
 """)

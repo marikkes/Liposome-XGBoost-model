@@ -1,0 +1,308 @@
+{
+ "Micrococcin P1": [
+  {
+   "CID": 91755078,
+   "MolecularFormula": "C48H49N13O9S6",
+   "MolecularWeight": "1144.4",
+   "Title": "Micrococcin P1"
+  }
+ ],
+ "1,2-distearoyl-sn-glycero-3-phosphocholine": [
+  {
+   "CID": 94190,
+   "MolecularFormula": "C44H88NO8P",
+   "MolecularWeight": "790.1",
+   "Title": "1,2-Distearoyl-sn-glycero-3-phosphocholine"
+  }
+ ],
+ "Vancomycin": [
+  {
+   "CID": 14969,
+   "MolecularFormula": "C66H75Cl2N9O24",
+   "MolecularWeight": "1449.2",
+   "Title": "Vancomycin"
+  }
+ ],
+ "1,2-dioleoyl-sn-glycero-3-phosphoethanolamine": [
+  {
+   "CID": 9546757,
+   "MolecularFormula": "C41H78NO8P",
+   "MolecularWeight": "744.0",
+   "Title": "1,2-Dioleoyl-sn-glycero-3-phosphoethanolamine"
+  }
+ ],
+ "1,2-dipalmitoyl-sn-glycero-3-phosphocholine": [
+  {
+   "CID": 452110,
+   "MolecularFormula": "C40H80NO8P",
+   "MolecularWeight": "734.0",
+   "Title": "Colfosceril Palmitate"
+  }
+ ],
+ "cholesteryl hemisuccinate": [
+  {
+   "CID": 65082,
+   "MolecularFormula": "C31H50O4",
+   "MolecularWeight": "486.7",
+   "Title": "Cholesteryl hemisuccinate"
+  }
+ ],
+ "Egg PC": [
+  {
+   "CID": 5497103,
+   "MolecularFormula": "C42H82NO8P",
+   "MolecularWeight": "760.1",
+   "Title": "1-Palmitoyl-2-oleoyl-sn-glycero-3-phosphocholine"
+  }
+ ],
+ "cholesterol": [
+  {
+   "CID": 5997,
+   "MolecularFormula": "C27H46O",
+   "MolecularWeight": "386.7",
+   "Title": "Cholesterol"
+  }
+ ],
+ "RLX2": [],
+ "Phosphatidyl Glycerol": [
+  {
+   "CID": 44566653,
+   "MolecularFormula": "C40H75O10P",
+   "MolecularWeight": "747.0",
+   "Title": "Phosphatidyl Glycerol"
+  }
+ ],
+ "O-RLX2": [],
+ "P5 peptide": [
+  {
+   "CID": 171378438,
+   "MolecularFormula": "C123H201N33O35S3",
+   "MolecularWeight": "2798.3",
+   "Title": "Keafwdrclsvinlmsskmlqina"
+  }
+ ],
+ "1,2-distearoyl-sn-glycero-3-phosphoethanolamine": [
+  {
+   "CID": 447078,
+   "MolecularFormula": "C41H82NO8P",
+   "MolecularWeight": "748.1",
+   "Title": "1,2-Distearoyl-sn-glycero-3-phosphoethanolamine"
+  }
+ ],
+ "CM3 peptide": [],
+ "microcin J25": [
+  {
+   "CID": 139584748,
+   "MolecularFormula": "C101H139N23O27",
+   "MolecularWeight": "2107.3",
+   "Title": "Microcin J25"
+  }
+ ],
+ "Soy PC": [],
+ "calcitonin salmon": [
+  {
+   "CID": 16220016,
+   "MolecularFormula": "C145H240N44O48S2",
+   "MolecularWeight": "3431.9",
+   "Title": "Calcitonin Salmon"
+  }
+ ],
+ "Insulin bovine": [
+  {
+   "CID": 16131099,
+   "MolecularFormula": "C254H377N65O75S6",
+   "MolecularWeight": "5734",
+   "Title": "Insulin Beef"
+  }
+ ],
+ "dicetyl phosphate": [
+  {
+   "CID": 75143,
+   "MolecularFormula": "C32H67O4P",
+   "MolecularWeight": "546.8",
+   "Title": "Dicetyl Phosphate"
+  }
+ ],
+ "Insulin human": [
+  {
+   "CID": 118984375,
+   "MolecularFormula": "C257H383N65O77S6",
+   "MolecularWeight": "5808",
+   "Title": "Insulin Human"
+  }
+ ],
+ "DOTAP chloride": [
+  {
+   "CID": 11636182,
+   "MolecularFormula": "C42H80ClNO4",
+   "MolecularWeight": "698.5",
+   "Title": "Dotap chloride"
+  }
+ ],
+ "Liraglutide": [
+  {
+   "CID": 16134956,
+   "MolecularFormula": "C172H265N43O51",
+   "MolecularWeight": "3751",
+   "Title": "Liraglutide"
+  }
+ ],
+ "DSPE-PEG": [
+  {
+   "CID": 156593651,
+   "MolecularFormula": "C45H91N2O11P",
+   "MolecularWeight": "867.2",
+   "Title": "Dspe-peg"
+  }
+ ],
+ "Cathelicidin": [
+  {
+   "CID": 16198951,
+   "MolecularFormula": "C205H340N60O53",
+   "MolecularWeight": "4493",
+   "Title": "LL-37"
+  }
+ ],
+ "Indolicidin": [
+  {
+   "CID": 90478486,
+   "MolecularFormula": "C100H132N26O13",
+   "MolecularWeight": "1906.3",
+   "Title": "Indolicidin"
+  }
+ ],
+ "human relaxin 2": [
+  {
+   "CID": 71300755,
+   "MolecularFormula": "C256H408N74O74S8",
+   "MolecularWeight": "5963",
+   "Title": "Serelaxin"
+  }
+ ],
+ "L-alpha-phosphatidylcholine (Soy)": [
+  {
+   "CID": 6509852,
+   "MolecularFormula": "C44H80NO8P",
+   "MolecularWeight": "782.1",
+   "Title": "L-alpha-Phosphatidylcholine (Soy)"
+  }
+ ],
+ "amylin human": [
+  {
+   "CID": 16132430,
+   "MolecularFormula": "C165H261N51O55S2",
+   "MolecularWeight": "3903.3",
+   "Title": "Islet Amyloid Polypeptide"
+  }
+ ],
+ "Daptomycin": [
+  {
+   "CID": 21585658,
+   "MolecularFormula": "C72H101N17O26",
+   "MolecularWeight": "1620.7",
+   "Title": "Daptomycin"
+  }
+ ],
+ "DSPG sodium": [
+  {
+   "CID": 46891829,
+   "MolecularFormula": "C42H82NaO10P",
+   "MolecularWeight": "801.1",
+   "Title": "1,2-Distearoyl-sn-glycero-3-phospho-(1'-rac-glycerol), sodium salt"
+  }
+ ],
+ "DSPE-PEG2000": [],
+ "L-alpha-lecithin": [
+  {
+   "CID": 5287971,
+   "MolecularFormula": "C42H80NO8P",
+   "MolecularWeight": "758.1",
+   "Title": "Asolectin"
+  },
+  {
+   "CID": 16213884,
+   "MolecularFormula": "C42H80NO8P",
+   "MolecularWeight": "758.1",
+   "Title": "Lecithin"
+  },
+  {
+   "CID": 6021688,
+   "MolecularFormula": "C42H80NO8P",
+   "MolecularWeight": "758.1",
+   "Title": "Phosphatidylcholines,soya"
+  }
+ ],
+ "palmitic acid": [
+  {
+   "CID": 985,
+   "MolecularFormula": "C16H32O2",
+   "MolecularWeight": "256.42",
+   "Title": "Palmitic Acid"
+  }
+ ],
+ "Tween 80": [],
+ "DTXSID10864155": [
+  {
+   "CID": 443315,
+   "MolecularFormula": "C32H60O10",
+   "MolecularWeight": "604.8",
+   "Title": "2-(2-(3,4-Bis(2-hydroxyethoxy)tetrahydro-2-furanyl)-2-(2-hydroxyethoxy)ethoxy)ethyl 9-octadecenoate"
+  }
+ ],
+ "MPB-PE": [
+  {
+   "CID": 124842,
+   "MolecularFormula": "C47H77N2O11P",
+   "MolecularWeight": "877.1",
+   "Title": "N-(4-(4-Maleimidophenyl)butyryl)phosphatidylethanolamine"
+  }
+ ],
+ "Val-Pro-Pro": [
+  {
+   "CID": 9818200,
+   "MolecularFormula": "C15H25N3O4",
+   "MolecularWeight": "311.38",
+   "Title": "Val-Pro-Pro"
+  }
+ ],
+ "Leuprolide": [
+  {
+   "CID": 657181,
+   "MolecularFormula": "C59H84N16O12",
+   "MolecularWeight": "1209.4",
+   "Title": "Leuprolide"
+  }
+ ],
+ "azithromycin": [
+  {
+   "CID": 447043,
+   "MolecularFormula": "C38H72N2O12",
+   "MolecularWeight": "749.0",
+   "Title": "Azithromycin"
+  }
+ ],
+ "DSPG": [
+  {
+   "CID": 65145,
+   "MolecularFormula": "C42H83O10P",
+   "MolecularWeight": "779.1",
+   "Title": "Distearoylphosphatidylglycerol"
+  }
+ ],
+ "Elaawcrwgfllallppgiag": [
+  {
+   "CID": 171361189,
+   "MolecularFormula": "C109H164N26O24S",
+   "MolecularWeight": "2254.7",
+   "Title": "Elaawcrwgfllallppgiag"
+  }
+ ],
+ "DOTAP": [
+  {
+   "CID": 6437371,
+   "MolecularFormula": "C42H80NO4+",
+   "MolecularWeight": "663.1",
+   "Title": "Dotap"
+  }
+ ]
+}

@@ -1,15 +1,45 @@
-
 from pathlib import Path
+import sys
 import pandas as pd
 import numpy as np
+import sqlite3
+
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
 from feature_engineering import load_and_engineer_features
 from get_api_profile import load_api_properties
 from get_lipid_profile import load_lipid_properties, build_lipid_slots
+from process_parameters import encode_process_features
 
-def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path):
+def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path, dataset_db_path: Path = None, primary_method_filter=None):
 
     # Hent feature-engineeret DataFrame
     df = load_and_engineer_features(db_path)
+
+    # ---------- Validate preparation method ----------
+
+    if "method" not in df.columns:
+        raise ValueError(
+            "Required column 'method' is missing from the formulations database. "
+            "Please update the database schema."
+        )
+
+    if df["method"].isna().any():
+        raise ValueError(
+            "Missing preparation methods found. "
+            "Every formulation must have a primary method."
+        )
+
+    print("Method columns:", [
+        c for c in df.columns if "method" in c.lower()
+    ])
+
+    if primary_method_filter is not None:
+        df = df[df["method"] == primary_method_filter]
+
+    df = standardize_lipid_quantity_columns(df)
 
     fraction_cols = [
         c for c in df.columns if c.startswith("lipid_") 
@@ -37,6 +67,12 @@ def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path):
     missing = df["api_molecular_weight"].isna().sum()
     print(f"Missing API properties: {missing}")
 
+    # NEW: process parameters (hydration, solvent, extrusion, coating ...)
+    # Must come AFTER the merge (merge resets the index, so this keeps X aligned).
+    # NR is NULL in the database; here "not applicable" becomes 0/"none" and
+    # "applicable but not reported" becomes NaN + *_missing flag / "unknown".
+    process_features = encode_process_features(df)
+
     # Compute lipid features for each row in the dataset
     lipid_features = df.apply(
     lambda row: compute_lipid_features(row, lipid_df),
@@ -63,11 +99,6 @@ def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path):
     # Lag missing flags
     for col in api_feature_cols:
         df[f"{col}_missing"] = df[col].isna().astype(int)
-
-    # Imputer med median
-    for col in api_feature_cols:
-        median = df[col].median()
-        df[col] = df[col].fillna(median)
 
     missing_cols = [f"{col}_missing" for col in api_feature_cols]
     slot_fraction_cols = [
@@ -104,24 +135,59 @@ def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path):
     + lipid_feature_cols
     )
 
-    X = df[feature_cols]#.dropna()
+    # ---------- Encode preparation method ----------
+
+    method_features = pd.get_dummies(
+        df["method"],
+        prefix="method",
+        dtype=np.int8
+    )
+
+    # ---------- Create final model dataset ----------
+
+    X = pd.concat(
+        [
+            df[feature_cols],
+            method_features,
+            process_features,
+        ],
+        axis=1
+    )
     y = df.loc[X.index, "ee_mean"]
+    groups = df.loc[X.index, "api"]
 
     print("X shape:", X.shape)
     print("y shape:", y.shape)
+    print("Groups shape:", groups.shape)
 
-    return X, y, df["api"]
+    # ---------- Save final model dataset ----------
+    if dataset_db_path is not None:
+
+        save_dataset_to_sqlite(
+            X,
+            y,
+            groups,
+            dataset_db_path
+        )
+
+    return X, y, groups
 
 def compute_lipid_features(row, lipid_df):
     lipid_names = [row["lipid_1"], row["lipid_2"], row["lipid_3"]]
-    qtys = [row["lipid_1_qty"], row["lipid_2_qty"], row["lipid_3_qty"]]
+    molar_fractions = [
+        row["lipid_1_qty"],
+        row["lipid_2_qty"],
+        row["lipid_3_qty"]
+    ]
 
-    # Normalize fractions
-    total = sum([q for q in qtys if pd.notna(q) and q > 0])
+    total = sum(
+        q for q in molar_fractions
+        if pd.notna(q) and q > 0
+    )
 
     fractions = [
         (q / total) if pd.notna(q) and total > 0 else 0
-        for q in qtys
+        for q in molar_fractions
     ]
 
     if total == 0:
@@ -212,6 +278,80 @@ def compute_lipid_features(row, lipid_df):
 
     return pd.Series(features)
 
+def standardize_lipid_quantity_columns(df):
+
+    mol_fraction_cols = [
+        f"lipid_{i}_mol_fraction" for i in range(1, 4)
+    ]
+
+    qty_cols = [
+        f"lipid_{i}_qty" for i in range(1, 4)
+    ]
+
+    # Make sure the expected molar fraction columns exist
+    missing = [c for c in mol_fraction_cols if c not in df.columns]
+
+    if missing:
+        raise KeyError(
+            f"Missing molar fraction columns: {missing}"
+        )
+
+    # Convert to numeric values
+    mol_values = df[mol_fraction_cols].apply(
+        pd.to_numeric,
+        errors="coerce"
+    )
+
+    # Detect values that could not be converted
+    invalid = df[mol_fraction_cols].notna() & mol_values.isna()
+
+    if invalid.any().any():
+        raise ValueError(
+            "Non-numeric values found in molar fraction columns:\n"
+            f"{df.loc[invalid.any(axis=1), mol_fraction_cols].head()}"
+        )
+
+    # Molar fractions cannot be negative
+    if (mol_values < 0).any().any():
+        raise ValueError("Negative lipid molar fractions found.")
+
+    # Normalize each formulation so the lipid fractions sum to 1
+    totals = mol_values.sum(axis=1, min_count=1)
+
+    invalid_totals = totals.notna() & (totals <= 0)
+
+    if invalid_totals.any():
+        raise ValueError(
+            "Some formulations have lipid quantities but their "
+            "total molar fraction is zero."
+        )
+
+    normalized = mol_values.div(totals, axis=0)
+
+    # Store the normalized molar fractions in the original qty columns
+    for i in range(1, 4):
+
+        df[f"lipid_{i}_qty"] = normalized[f"lipid_{i}_mol_fraction"]
+
+        # Keep the existing slot_fraction features synchronized
+        df[f"lipid_{i}_fraction"] = normalized[f"lipid_{i}_mol_fraction"]
+
+    # Remove the intermediate columns
+    columns_to_drop = (
+        mol_fraction_cols
+        + [f"lipid_{i}_qty_raw" for i in range(1, 4)]
+    )
+
+    df = df.drop(
+        columns=columns_to_drop,
+        errors="ignore"
+    )
+
+    print("\nStandardized lipid quantities:")
+    print(df[qty_cols].head())
+
+    return df
+
 def print_lipid_examples(df, lipid_feature_cols):
 
     for n in [1, 2, 3]:
@@ -226,6 +366,61 @@ def print_lipid_examples(df, lipid_feature_cols):
         print(f"\n==================== n_lipids = {n} ====================")
         print(row[lipid_feature_cols].to_string())
 
+def save_dataset_to_sqlite(
+    X: pd.DataFrame,
+    y: pd.Series,
+    groups: pd.Series,
+    db_path: Path
+):
+
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+
+    # ---------- Final feature matrix ----------
+    X_db = X.reset_index(drop=True).copy()
+
+    X_db.insert(
+        0,
+        "dataset_row_id",
+        np.arange(len(X_db))
+    )
+
+    # ---------- Target and metadata ----------
+    metadata = pd.DataFrame({
+        "dataset_row_id": np.arange(len(X)),
+        "api": groups.loc[X.index].to_numpy(),
+        "ee_mean": y.loc[X.index].to_numpy()
+    })
+
+    with sqlite3.connect(db_path) as conn:
+
+        X_db.to_sql(
+            "model_X",
+            conn,
+            if_exists="replace",
+            index=False
+        )
+
+        metadata.to_sql(
+            "model_metadata",
+            conn,
+            if_exists="replace",
+            index=False
+        )
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_model_metadata_api
+            ON model_metadata(api)
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_model_metadata_ee
+            ON model_metadata(ee_mean)
+        """)
+
+    print(f"\nModel dataset saved to: {db_path}")
+    print(f"Feature matrix: {X.shape}")
+    print(f"Number of features: {X.shape[1]}")
+
 if __name__ == "__main__":
     from pathlib import Path
 
@@ -233,8 +428,9 @@ if __name__ == "__main__":
     DB_PATH = BASE_DIR / "db" / "work" / "formulations_work.db"
     API_DB_PATH = BASE_DIR / "db" / "work" / "api_properties.db"
     LIPID_DB_PATH = BASE_DIR / "db" / "work" / "lipid_properties.db"
+    DATASET_DB_PATH = BASE_DIR / "db" / "work" / "model_dataset.db"
 
-    X, y, groups = make_dataset(DB_PATH, API_DB_PATH, LIPID_DB_PATH)
+    X, y, groups = make_dataset(DB_PATH, API_DB_PATH, LIPID_DB_PATH, DATASET_DB_PATH)
 
     #Feilsøking:
     df_debug = X.copy()
@@ -256,4 +452,3 @@ if __name__ == "__main__":
 
     print(X.head())
     print(y.head())
-

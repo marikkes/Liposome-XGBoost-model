@@ -7,7 +7,15 @@ import optuna
 
 from make_dataset import make_dataset
 from lipid_utils import get_available_lipids, lipid_name_from_column
-from formulation_utils import choose_lipid_from_pca_trial, sort_lipid_weight_pairs, build_formulation_row, generate_lipid_weights, load_pca_model
+from formulation_utils import (
+    choose_lipid_from_pca_trial,
+    sort_lipid_weight_pairs,
+    build_formulation_row,
+    generate_lipid_weights,
+    load_pca_model,
+    build_default_process_profile,
+    DEFAULT_PROCESS_PROFILE,
+)
 from formulation_run_db import get_run_db_path, save_run
 from classes.experiment_config import ExperimentConfig
 from ml_utils import predict_ensemble, load_models
@@ -71,7 +79,30 @@ def formulation_objective(trial, config: ExperimentConfig):
         chosen_lipids=chosen,
         weights=weights,
         api_ratio=api_ratio,
-        api_profile=config.api_profile
+        api_profile=config.api_profile,
+        process_profile=config.process_profile,
+    )
+
+    # Identify preparation method from the fixed process profile
+    method_cols = [
+        col for col in config.X_columns
+        if col.startswith("method_")
+    ]
+
+    selected_methods = [
+        col.removeprefix("method_")
+        for col in method_cols
+        if row.get(col, 0) == 1
+    ]
+
+    if len(selected_methods) > 1:
+        raise ValueError(
+            f"Multiple preparation methods selected: {selected_methods}"
+        )
+
+    selected_method = (
+        selected_methods[0]
+        if selected_methods else None
     )
 
     df = pd.DataFrame([row])
@@ -96,6 +127,8 @@ def formulation_objective(trial, config: ExperimentConfig):
         {
             "n_lipids": len(chosen),
             "api_ratio": row["api_to_lipid_ratio"],
+
+            "method": selected_method,
 
             "lipid_0": chosen[0] if len(chosen) > 0 else None,
             "lipid_1": chosen[1] if len(chosen) > 1 else None,
@@ -124,7 +157,7 @@ def main():
     # Load dataset
     # -----------------------------
 
-    X, _, _ = make_dataset(
+    X, _, groups = make_dataset(
         DB_PATH,
         API_DB_PATH,
         LIPID_DB_PATH
@@ -139,6 +172,26 @@ def main():
     print(f"Loaded {len(models)} trained models.")
 
     # -----------------------------
+    # Determine available lipids
+    # -----------------------------
+
+    lipid_columns = get_available_lipids(X.columns)
+
+    available_lipids = [
+        lipid_name_from_column(col)
+        for col in lipid_columns
+    ]
+
+    if not available_lipids:
+        raise ValueError(
+            "No available lipid features found in the training dataset."
+        )
+
+    print("\nLipids available for optimization:")
+    print(available_lipids)
+
+
+    # -----------------------------
     # Create experiment config
     # -----------------------------
 
@@ -148,11 +201,26 @@ def main():
         api_db_path=API_DB_PATH
     )
 
-    # Load PCA model if needed
+    # -----------------------------
+    # Set default process profile
+    # -----------------------------
+
+    config.process_profile = build_default_process_profile(X)
+
+    print("\nUsing default process profile:")
+
+    for key, value in DEFAULT_PROCESS_PROFILE.items():
+        print(f"{key:<32} {value}")
+
+    # -----------------------------
+    # Load filtered PCA model
+    # -----------------------------
+
     if config.lipid_selection_mode == "PCA":
 
         config.pca_model = load_pca_model(
-            config.n_pca_components
+            config.n_pca_components,
+            available_lipids=available_lipids
         )
 
     # -----------------------------
@@ -228,7 +296,7 @@ def main():
     values = [
         t.value
         for t in formulation_study.trials
-        if t.value > 0
+        if t.value is not None and t.value > -100
     ]
 
     best_so_far = []
@@ -273,6 +341,7 @@ def main():
             "formulation_params": formulation_study.best_params,
             "formulation_optimization_trials": formulation_study.best_trial.number,
             "n_formulation_trials": config.n_formulation_trials,
+            "process_profile": DEFAULT_PROCESS_PROFILE.copy(),
         },
         None,
         None,

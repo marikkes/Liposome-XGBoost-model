@@ -26,17 +26,27 @@ def preprocess_api_profile(api_profile, X_reference):
 
     for key in list(api_profile.keys()):
 
+        # Skip missing flags themselves
         if key.endswith("_missing"):
             continue
 
-        if pd.isna(api_profile[key]):
+        # Check whether the descriptor is missing
+        is_missing = pd.isna(api_profile[key])
 
-            missing_key = key + "_missing"
-            api_profile[missing_key] = 1
+        missing_key = key + "_missing"
 
-            if key in X_reference.columns:
-                api_profile[key] = float(X_reference[key].median())
-            else:
-                raise KeyError(f"API profile key '{key}' not found in reference feature set")
+        # Make sure missing descriptors exist in the training features
+        if is_missing and key not in X_reference.columns:
+            raise KeyError(
+                f"API profile key '{key}' not found in reference feature set"
+            )
+
+        # Keep the missing flag consistent with the descriptor
+        if missing_key in X_reference.columns:
+            api_profile[missing_key] = int(is_missing)
+
+        # Preserve NaN instead of imputing with the training median
+        if is_missing:
+            api_profile[key] = float("nan")
 
     return api_profile
