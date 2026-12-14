@@ -21,70 +21,11 @@ LIPID_PRIORITY = {
     "Chol": 4,
 }
 
-# List of lipids to temporarilyexclude due to pending manual review
-EXCLUDED_LIPIDS = {
-    "HEPC",
-    "DSPE-PEG2000",
-}
-
 def normalize_lipid_name(name):
     if pd.isna(name):
         return ""
 
     return " ".join(str(name).strip().casefold().split())
-
-
-def filter_excluded_lipid_rows(df, verbose=True):
-
-    lipid_cols = [
-        col for col in ["lipid_1", "lipid_2", "lipid_3"]
-        if col in df.columns
-    ]
-
-    if not lipid_cols:
-        raise ValueError(
-            "Could not find lipid name columns in the dataset."
-        )
-
-    excluded = {
-        normalize_lipid_name(name)
-        for name in EXCLUDED_LIPIDS
-    }
-
-    if not excluded:
-        return df.copy()
-
-    # Identify formulations containing at least one excluded lipid
-    matches = pd.DataFrame(
-        {
-            col: df[col].map(normalize_lipid_name).isin(excluded)
-            for col in lipid_cols
-        },
-        index=df.index
-    )
-
-    exclude_mask = matches.any(axis=1)
-
-    if verbose:
-
-        print("\nTemporary lipid exclusion:")
-        print(f"Rows before filtering: {len(df)}")
-
-        for name in EXCLUDED_LIPIDS:
-
-            normalized = normalize_lipid_name(name)
-
-            count = sum(
-                df[col].map(normalize_lipid_name).eq(normalized).sum()
-                for col in lipid_cols
-            )
-
-            print(f"  {name}: {count} occurrences")
-
-        print(f"Rows excluded: {exclude_mask.sum()}")
-        print(f"Rows retained: {(~exclude_mask).sum()}")
-
-    return df.loc[~exclude_mask].copy()
 
 def get_lipid_type_fraction_columns(X_columns):
     return [

@@ -275,10 +275,38 @@ for _, row in df.iterrows():
     def raw_value(value):
         return None if pd.isna(value) else str(value).strip()
 
-    # Keep numeric quantities where they are directly interpretable
+    # Keep numeric quantities where they are directly interpretable.
+    # Always interpret comma as a decimal separator.
     def numeric_value(value):
-        value = pd.to_numeric(value, errors="coerce")
-        return None if pd.isna(value) else float(value)
+
+        if value is None:
+            return None
+
+        if pd.isna(value):
+            return None
+
+        if isinstance(value, str):
+
+            value = value.strip().replace("\u00a0", " ")
+
+            if not value:
+                return None
+
+            # Only accept cells containing a single numeric value
+            if not re.fullmatch(
+                r"[+-]?\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?",
+                value
+            ):
+                return None
+
+            value = value.replace(",", ".")
+
+        try:
+            number = float(value)
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+        return None if pd.isna(number) else number
 
     # NEW: process parameters (NR / blank -> None -> NULL in the database)
     process_values, warns = parse_process_parameters(row)

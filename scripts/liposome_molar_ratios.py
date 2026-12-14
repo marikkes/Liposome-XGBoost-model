@@ -183,8 +183,7 @@ class Qty:
 
 
 def to_float(txt: str) -> float:
-    if re.fullmatch(r"\d+,\d{3}", txt):
-        raise Ambiguous(f"'{txt}' could be a thousands separator or a decimal comma", "FORMAT")
+    """Always interpret comma as a decimal separator."""
     return float(txt.replace(",", "."))
 
 
