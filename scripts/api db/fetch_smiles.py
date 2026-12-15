@@ -17,11 +17,18 @@ DB_PATH = (
     / "api_properties.db"
 )
 
+OVERRIDES_PATH = (
+    BASE_DIR
+    / "data"
+    / "api_smiles_overrides.csv"
+)
+
 def fetch_api_smiles():
 
     fetch_smiles(
         db_path=DB_PATH,
         table_name="api_properties",
         id_column="api",
-        synonyms=PUBCHEM_API_SYNONYMS
+        synonyms=PUBCHEM_API_SYNONYMS,
+        overrides_path=OVERRIDES_PATH
     )

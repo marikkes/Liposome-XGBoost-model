@@ -50,6 +50,7 @@ LIPID_LIST = [
     "Palmitic acid",
     "MPB-PE",
     "L-alpha-lecithin",
+    "HEPC",
 ]
 
 def create_empty_database():

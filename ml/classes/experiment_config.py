@@ -26,7 +26,7 @@ class ExperimentConfig:
     #     - within_api: split data within the same API, each API is split into train and test sets
     #     - api: split data across different APIs, whole APIs are either in train or test set
     #     - random: random split of the entire dataset
-    split_mode: str = "api"
+    split_mode: str = "within_api"
 
     n_models: int = 5
 

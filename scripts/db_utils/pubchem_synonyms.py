@@ -9,7 +9,7 @@ PUBCHEM_API_SYNONYMS = {
     "RLX2": [
         "Human relaxin 2",
     ],
-    "ELAAWCRWGFLLALLPPGIAG (P5 peptide)": [
+    "P5 peptide": [
         "Elaawcrwgfllallppgiag",
         "ELAAWCRWGFLLALLPPGIAG",
     ],

@@ -2,22 +2,11 @@ from pathlib import Path
 import sqlite3
 import pandas as pd
 
-from lipid_utils import filter_excluded_lipid_rows
-
 def load_and_engineer_features(db_path: Path) -> pd.DataFrame:
 
     conn = sqlite3.connect(db_path)
     df = pd.read_sql("SELECT * FROM formulations", conn)
     conn.close()
-
-    # ---------- Temporary lipid exclusion ----------
-
-    df = filter_excluded_lipid_rows(df)
-
-    if df.empty:
-        raise ValueError(
-            "No formulations remain after lipid exclusion."
-        )
 
     # ---------- Select valid modelling rows ----------
 

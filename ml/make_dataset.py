@@ -259,10 +259,8 @@ def compute_lipid_features(row, lipid_df):
     if pd.notna(api_logp):
         if pd.notna(l1_logp):
             features["api_lipid_1_logp_diff"] = api_logp - l1_logp
-            features["api_lipid_1_logp_ratio"] = api_logp / (l1_logp + 1e-6)
         else:
             features["api_lipid_1_logp_diff"] = np.nan
-            features["api_lipid_1_logp_ratio"] = np.nan
 
         if pd.notna(l2_logp):
             features["api_lipid_2_logp_diff"] = api_logp - l2_logp
