@@ -295,10 +295,15 @@ def main():
     print(f"MAE: {mae:.2f} EE%-points")
     print(f"R²: {r2:.3f}")
     print(f"RMSE: {rmse:.2f} EE%-points")
+    
     # ---------- Per-API performance ----------
 
     evaluation_predictions["Absolute_Error"] = np.abs(
         evaluation_predictions["Residual"]
+    )
+
+    evaluation_predictions["Squared_Error"] = (
+        evaluation_predictions["Residual"] ** 2
     )
 
     api_results = (
@@ -306,9 +311,13 @@ def main():
         .groupby("API")
         .agg(
             n=("Observed_EE", "size"),
-            MAE=("Absolute_Error", "mean")
+            MAE=("Absolute_Error", "mean"),
+            RMSE=("Squared_Error", lambda x: np.sqrt(x.mean())),
+            Mean_Residual=("Residual", "mean"),
+            Mean_EE=("Observed_EE", "mean"),
+            Mean_Predicted=("Predicted_EE", "mean")
         )
-        .sort_values("MAE")
+        .sort_values("RMSE")
     )
 
     macro_mae = api_results["MAE"].mean()
@@ -318,31 +327,7 @@ def main():
     print(api_results)
 
     print(f"\nMacro-averaged API RMSE: {macro_rmse:.2f}")
-    print(f"\nMacro-averaged API MAE: {macro_mae:.2f}")
-
-    # ---------- DEBUGGING ----------
-
-    evaluation_predictions["Squared_Error"] = (
-    evaluation_predictions["Residual"] ** 2
-    )
-
-    api_results = (
-        evaluation_predictions
-        .groupby("API")
-        .agg(
-            n=("Observed_EE", "size"),
-            MAE=("Absolute_Error", "mean"),
-            RMSE=("Squared_Error",
-                lambda x: np.sqrt(x.mean())),
-            Mean_Residual=("Residual", "mean"),
-            Mean_EE=("Observed_EE", "mean"),
-            Mean_Predicted=("Predicted_EE", "mean")
-        )
-        .sort_values("RMSE")
-    )
-
-    print("\nPerformance per API:")
-    print(api_results)
+    print(f"Macro-averaged API MAE: {macro_mae:.2f}")
 
     print("\nLargest prediction errors:")
 
