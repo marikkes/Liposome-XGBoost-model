@@ -132,7 +132,7 @@ def load_smiles_overrides(overrides_path):
 
         api = row["api"].strip()
         smiles = row["smiles"].strip()
-        source = row.get["source"].strip()
+        source = row["smiles_source"].strip()
 
         if not api or not smiles:
             continue
