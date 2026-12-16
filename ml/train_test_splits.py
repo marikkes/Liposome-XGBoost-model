@@ -2,6 +2,13 @@ import numpy as np
 import pandas as pd
 from sklearn.model_selection import train_test_split, LeaveOneGroupOut, KFold, GroupKFold
 
+# ---------------------------------------------------------
+# within_api settings (shared by outer split and inner CV)
+# ---------------------------------------------------------
+MIN_SAMPLES_PER_API = 4    # APIs with fewer samples only go to training
+MIN_TRAIN_PER_API = 3      # each tested API keeps at least this many training samples
+TEST_FRACTION = 0.3        # target share of each API's samples in the test set
+
 # =========================================================
 # OUTER EVALUATION SPLITS
 # =========================================================
@@ -33,24 +40,20 @@ def create_split(X, y, groups, split_mode="within_api"):
 
         test_idx = []
 
-        # Minimum number of samples an API needs to contribute to test set
-        min_samples = 4
-        # Fraction of samples to put in test set for each API that meets the minimum requirement
-        test_fraction = 0.3
-
         unique_apis = pd.unique(groups_array)
 
         for api in unique_apis:
 
             api_idx = np.flatnonzero(groups_array == api)
 
-            if len(api_idx) < min_samples:
+            if len(api_idx) < MIN_SAMPLES_PER_API:
                 continue
 
-            n_test = max(
-                1,
-                int(np.ceil(test_fraction * len(api_idx)))
-            )
+            # Round half up (Python's round() rounds halves to even)
+            n_test = int(np.floor(TEST_FRACTION * len(api_idx) + 0.5))
+
+            # At least 1 test sample, but always keep MIN_TRAIN_PER_API in training
+            n_test = max(1, min(n_test, len(api_idx) - MIN_TRAIN_PER_API))
 
             api_test_idx = rng.choice(
                 api_idx,
@@ -89,7 +92,7 @@ def create_splits(X, y, groups, split_mode="within_api"):
         One random 80/20 split.
 
     within_api:
-        One 70/30 split within each eligible API.
+        About 70/30 per API (rounded, keeping at least 3 training samples per tested API)
 
     api:
         Leave-One-API-Out cross-validation.
@@ -190,8 +193,6 @@ def create_cv_splits(
 
         all_indices = np.arange(len(X))
 
-        min_samples = 4
-
         unique_apis = pd.unique(groups_array)
 
         eligible_groups = []
@@ -200,7 +201,7 @@ def create_cv_splits(
 
             api_idx = np.flatnonzero(groups_array == api)
 
-            if len(api_idx) >= min_samples:
+            if len(api_idx) >= MIN_SAMPLES_PER_API:
                 eligible_groups.append(api_idx)
 
         if not eligible_groups:
