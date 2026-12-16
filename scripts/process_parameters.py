@@ -321,14 +321,21 @@ def _multi_hot(text: pd.Series, keywords, prefix, min_count, applicable=None, re
     result = out[keep].copy()
     # a reported value whose flags were all dropped must not look like "nothing"
     kept_flags = [c for c in keep if c != unk]
+    dropped_flags = [c for c in out if c not in keep and c != unk]
     known = ~unknown & low.map(lambda t: isinstance(t, str))
-    other = known & (result[kept_flags].sum(axis=1) == 0 if kept_flags else True)
+
+    lost_info = (out[dropped_flags].sum(axis=1) > 0) if dropped_flags \
+        else pd.Series(False, index=out.index)
+    nothing_kept = (result[kept_flags].sum(axis=1) == 0) if kept_flags \
+        else pd.Series(True, index=out.index)
+
+    other = known & (lost_info | nothing_kept)
     if other.any():
         result[f"{prefix}_other"] = other.astype(np.int8)
     return result
 
 
-def encode_process_features(df: pd.DataFrame, min_category_count: int = 3, verbose: bool = True) -> pd.DataFrame:
+def encode_process_features(df: pd.DataFrame, min_category_count: int = 2, verbose: bool = True) -> pd.DataFrame:
     """Numeric model features for the process columns (same index as `df`)."""
     missing = [c for c in PROCESS_DB_COLUMNS if c not in df.columns]
     if missing:
