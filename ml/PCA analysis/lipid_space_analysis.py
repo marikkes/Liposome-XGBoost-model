@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
+from sklearn.impute import SimpleImputer
 
 import sqlite3
 import joblib
@@ -42,6 +43,7 @@ def main():
         "Egg PC": "Structure",
         "Soy PC": "Structure",
         "L-alpha-lecithin": "Structure",
+        "HEPC": "Structure",
 
         # Membrane-support / helper lipids
         "DOPE": "Helper",
@@ -91,15 +93,124 @@ def main():
 
     #print(lipids.head())
 
+   
     # -----------------------
     # Select descriptors
     # -----------------------
 
-    descriptor_cols = lipids.select_dtypes(
+    # Select numerical physicochemical descriptors.
+    numeric_cols = lipids.select_dtypes(
         include="number"
     ).columns.tolist()
 
-    X = lipids[descriptor_cols]
+    # Exclude database identifiers and missingness indicators.
+    excluded_cols = {
+        "id",
+        "lipid_id",
+        "rowid",
+        "row_id",
+        "index",
+    }
+
+    descriptor_cols = [
+        col for col in numeric_cols
+        if col.lower() not in excluded_cols
+        and not col.lower().endswith("_missing")
+    ]
+
+    # -----------------------
+    # Exclude lipids with many missing descriptors
+    # -----------------------
+
+    MAX_LIPID_MISSING_FRACTION = 0.25
+
+    missing_fraction = (
+        lipids[descriptor_cols]
+        .isna()
+        .mean(axis=1)
+    )
+
+    # Identify excluded lipids.
+    excluded_mask = (
+        missing_fraction > MAX_LIPID_MISSING_FRACTION
+    )
+
+    excluded_lipids = lipids.loc[excluded_mask].copy()
+
+    # Keep only lipids with sufficiently complete descriptors.
+    pca_lipids = lipids.loc[~excluded_mask].copy()
+
+    print("\nLipids excluded from PCA:")
+
+    if excluded_lipids.empty:
+        print("None")
+    else:
+        for idx in excluded_lipids.index:
+            name = lipids.loc[idx, "lipid_name"]
+            missing_pct = missing_fraction.loc[idx] * 100
+
+            print(f"{name}: {missing_pct:.1f}% missing")
+
+    print(
+        f"\nLipids retained for PCA: "
+        f"{len(pca_lipids)} / {len(lipids)}"
+    )
+
+    # -----------------------
+    # Exclude descriptors with many missing values
+    # -----------------------
+
+    MAX_FEATURE_MISSING_FRACTION = 0.20
+
+    feature_missing_fraction = (
+        pca_lipids[descriptor_cols]
+        .isna()
+        .mean()
+    )
+
+    dropped_features = feature_missing_fraction[
+        feature_missing_fraction > MAX_FEATURE_MISSING_FRACTION
+    ].index.tolist()
+
+    descriptor_cols = [
+        col for col in descriptor_cols
+        if col not in dropped_features
+    ]
+
+    print("\nDescriptors excluded from PCA:")
+    print(dropped_features)
+
+    print(
+        f"\nDescriptors retained: {len(descriptor_cols)}"
+    )
+
+    # Check that sufficient data remains.
+    if len(pca_lipids) < 4:
+        raise ValueError(
+            "Too few lipids remain for PCA. "
+            "Check the missing-value threshold."
+        )
+
+    if len(descriptor_cols) < 3:
+        raise ValueError(
+            "Too few descriptors remain for 3-component PCA."
+        )
+
+    # -----------------------
+    # Impute remaining missing values
+    # -----------------------
+
+    X = pca_lipids[descriptor_cols]
+
+    # Median imputation for relatively small amounts of missing data.
+    imputer = SimpleImputer(strategy="median")
+
+    X_imputed = imputer.fit_transform(X)
+
+    if pd.isna(X_imputed).any():
+        raise ValueError(
+            "Missing values remain after imputation."
+        )
 
     # -----------------------
     # Scale
@@ -107,7 +218,7 @@ def main():
 
     scaler = StandardScaler()
 
-    X_scaled = scaler.fit_transform(X)
+    X_scaled = scaler.fit_transform(X_imputed)
 
     # -----------------------
     # PCA
@@ -118,11 +229,11 @@ def main():
     X_pca = pca.fit_transform(X_scaled)
 
     # Variance explained
-
     variance = pca.explained_variance_ratio_
 
     for i, v in enumerate(variance):
         print(f"PC{i+1}: {v:.2%}")
+
 
     # -----------------------
     # Loadings
@@ -156,7 +267,7 @@ def main():
         X_pca,
         columns=[f"PC{i+1}" for i in range(X_pca.shape[1])]
     )
-    scores_df.insert(0, "lipid_name", lipids["lipid_name"])
+    scores_df.insert(0, "lipid_name", pca_lipids["lipid_name"])
 
     with pd.ExcelWriter(output_file) as writer:
         variance_df.to_excel(
@@ -199,7 +310,7 @@ def main():
     for category, color in function_colors.items():
 
         mask = (
-            lipids["lipid_function"]
+            pca_lipids["lipid_function"]
             == category
         )
 
@@ -253,7 +364,7 @@ def main():
     for category, color in function_colors.items():
 
         mask = (
-            lipids["lipid_function"]
+            pca_lipids["lipid_function"]
             == category
         )
 
@@ -267,7 +378,7 @@ def main():
             alpha=0.8
         )
 
-    for i, lipid in enumerate(lipids["lipid_name"]):
+    for i, lipid in enumerate(pca_lipids["lipid_name"]):
 
         ax.text(
             X_pca[i, 0],
@@ -310,17 +421,31 @@ def main():
     # -----------------------
     # Save PCA model
     # -----------------------
-    MODEL_PATH = BASE_DIR /"models" / "lipid_pca_model.joblib"
+
+    MODEL_PATH = (
+        BASE_DIR
+        / "models"
+        / "lipid_pca_model.joblib"
+    )
+
+    MODEL_PATH.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     joblib.dump(
         {
             "scaler": scaler,
+            "imputer": imputer,
             "pca": pca,
-            "lipid_names": lipids["lipid_name"].values,
-            "scores": X_pca
+            "descriptor_cols": descriptor_cols,
+            "lipid_names": pca_lipids["lipid_name"].values,
+            "scores": X_pca,
         },
         MODEL_PATH
     )
+
+    print(f"\nPCA model saved to:\n{MODEL_PATH}")
 
     
 
