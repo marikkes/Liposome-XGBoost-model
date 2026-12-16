@@ -107,6 +107,15 @@ def test_create_split_rejects_mismatched_input_lengths():
     with pytest.raises(ValueError, match="same number of samples"):
         tts.create_split(X, y, groups, split_mode="random")
 
+def test_within_api_small_api_keeps_three_train():
+    groups = ["A"] * 4 + ["B"] * 10
+    X = np.zeros((14, 1)); y = np.zeros(14)
+    train_idx, test_idx = tts.create_split(X, y, groups, "within_api")
+    test_A = [i for i in test_idx if groups[i] == "A"]
+    test_B = [i for i in test_idx if groups[i] == "B"]
+    assert len(test_A) == 1      # 4 samples: 1 test, 3 train
+    assert len(test_B) == 3      # 10 samples: 30%
+
 
 # ---------------------------------------------------------------------
 # Inner cross-validation splits used during hyperparameter optimization
