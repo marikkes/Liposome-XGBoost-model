@@ -15,21 +15,24 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import joblib
+import json
 
 def objective(trial, X, y, groups, split_mode="within_api"):
     params = {
         # The number of boosting rounds (trees) to build. A higher value can lead to better performance but may also increase the risk of overfitting.
-        "n_estimators": trial.suggest_int("n_estimators", 200, 1000), 
+        "n_estimators": trial.suggest_int("n_estimators", 100, 1000), 
         # The maximum depth of each tree. Deeper trees can capture more complex patterns but may also overfit the training data.
-        "max_depth": trial.suggest_int("max_depth", 3, 10),
+        "max_depth": trial.suggest_int("max_depth", 2, 6),
         # The learning rate controls the contribution of each tree to the final prediction. A lower learning rate may lead to better performance but requires more boosting rounds.
-        "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.3, log=True),
+        "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.2, log=True),
         # The fraction of data to consider when building each tree. A lower value can help prevent overfitting but may also reduce model performance.
-        "subsample": trial.suggest_float("subsample", 0.6, 1.0),
+        "subsample": trial.suggest_float("subsample", 0.8, 1.0),
         # The fraction of features to consider when building each tree. A lower value can help prevent overfitting but may also reduce model performance.
-        "colsample_bytree": trial.suggest_float("colsample_bytree", 0.6, 1.0),
+        "colsample_bytree": trial.suggest_float("colsample_bytree", 0.5, 1.0),
         # Controls the minimum number of samples required to create a new node in the tree. A higher value can help prevent overfitting but may also reduce model performance.
-        "min_child_weight": trial.suggest_int("min_child_weight", 1, 10),
+        "min_child_weight": trial.suggest_int("min_child_weight", 1, 3),
+        "reg_lambda": trial.suggest_float("reg_lambda", 0.1, 3.0, log=True),
+        "gamma": trial.suggest_float("gamma", 0.0, 2.0),
         "objective": "reg:squarederror",
         "random_state": 42,
         "n_jobs": -1,
@@ -250,6 +253,16 @@ def main():
     # ---------- Last datasett ----------
     X, y, groups = make_dataset(DB_PATH, API_DB_PATH, LIPID_DB_PATH, DATASET_DB_PATH, primary_method_filter=None)
 
+    # ---------- Optional: use the selected feature subset ----------
+    SELECTED_PATH = BASE_DIR / "ml" / "selected_features.json"
+    if SELECTED_PATH.exists():
+        selected = json.loads(SELECTED_PATH.read_text())
+        missing = [c for c in selected if c not in X.columns]
+        if missing:
+            raise ValueError(f"Selected features not in dataset: {missing}")
+        X = X[selected]
+        print(f"Using {len(selected)} selected features from {SELECTED_PATH.name}")
+
     print("Dataset:")
     print("X shape:", X.shape)
     print("y shape:", y.shape)
@@ -262,6 +275,14 @@ def main():
         api_db_path=API_DB_PATH,
         # split_mode="within_api"  # Optional: override the default
     )
+
+    missing_in_profile = [
+        c for c in config.X_columns
+        if c.startswith("api_") and c != "api_to_lipid_ratio"
+        and c not in config.api_profile
+    ]
+    if missing_in_profile:
+        raise ValueError(f"API profile lacks features used by the model: {missing_in_profile}")
 
     # ---------- Evaluation ----------
 

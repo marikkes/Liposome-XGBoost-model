@@ -15,7 +15,7 @@ DB_PATH = (
     / "lipid_properties.db"
 )
 
-def calculate_database_descriptors(db_path, table_name, id_column):
+def calculate_database_descriptors(db_path, table_name, id_column, extra_descriptor_fn=None):
 
     with sqlite3.connect(db_path) as conn:
 
@@ -33,6 +33,11 @@ def calculate_database_descriptors(db_path, table_name, id_column):
             .apply(calculate_rdkit_descriptors)
             .apply(pd.Series)
         )
+
+        # Optional extra descriptors (used for the API table only)
+        if extra_descriptor_fn is not None:
+            extra_df = df["smiles"].apply(extra_descriptor_fn).apply(pd.Series)
+            descriptor_df = pd.concat([descriptor_df, extra_df], axis=1)
 
         df.loc[
             descriptor_df.dropna(how="all").index,

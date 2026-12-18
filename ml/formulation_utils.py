@@ -87,10 +87,6 @@ def get_process_feature_columns(X_columns):
         col for col in X_columns
         if (
             col in PROCESS_NUMERIC_FEATURES
-            or col in {
-                f"{name}_missing"
-                for name in PROCESS_NUMERIC_FEATURES
-            }
             or col.startswith(PROCESS_CATEGORICAL_PREFIXES)
         )
     ]
@@ -145,15 +141,6 @@ def build_default_process_profile(X):
             )
 
         profile[col] = float(value)
-
-    # All specified process values are known.
-    # Not-applicable parameters are represented as zero.
-    for col in PROCESS_NUMERIC_FEATURES:
-
-        missing_col = f"{col}_missing"
-
-        if missing_col in profile:
-            profile[missing_col] = 0.0
 
     # ---------- Primary preparation method ----------
 

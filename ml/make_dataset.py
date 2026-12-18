@@ -9,9 +9,11 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from feature_engineering import load_and_engineer_features
-from get_api_profile import load_api_properties
+from get_api_profile import load_api_properties, API_EXCLUDED_COLUMNS
 from get_lipid_profile import load_lipid_properties, build_lipid_slots
 from process_parameters import encode_process_features
+from sequence_features import row_level_charge_features
+from process_physics_features import tm_features
 
 def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path, dataset_db_path: Path = None, primary_method_filter=None):
 
@@ -49,28 +51,65 @@ def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path, dataset_
         and not c.startswith("lipid_3_")
         ]
 
-    # ---------- Load API properties ----------
-    api_df = load_api_properties(api_db_path)
-
     # ---------- Load lipid properties ----------
     lipid_df = load_lipid_properties(lipid_db_path)
 
-    # ---------- Merge ----------
-    df = df.merge(api_df, on="api", how="left")
+    # ---------- Load API properties ----------
 
-    # legg "api_" foran alle API-kolonner
-    api_cols = [c for c in api_df.columns if c != "api"]
+    api_df = load_api_properties(api_db_path)
 
-    df = df.rename(columns={col: f"api_{col}" for col in api_cols})
+    # Select all API properties except metadata.
+    api_source_feature_cols = [
+        c for c in api_df.columns
+        if c != "api" and c not in API_EXCLUDED_COLUMNS
+    ]
+
+    # Ensure all selected API properties are numerical.
+    non_numeric_cols = [
+        c for c in api_source_feature_cols
+        if not pd.api.types.is_numeric_dtype(api_df[c])
+    ]
+
+    if non_numeric_cols:
+        raise TypeError(
+            "Non-numeric API columns found among model features: "
+            f"{non_numeric_cols}. "
+            "Either encode these features or add them to "
+            "API_EXCLUDED_COLUMNS."
+        )
+
+    # Merge only the selected API properties.
+    df = df.merge(
+        api_df[["api"] + api_source_feature_cols],
+        on="api",
+        how="left"
+    )
+
+    # Prefix API features.
+    df = df.rename(
+        columns={
+            col: f"api_{col}"
+            for col in api_source_feature_cols
+        }
+    )
+
+    # Final API feature names used by the model.
+    api_feature_cols = [
+        f"api_{col}"
+        for col in api_source_feature_cols
+    ]
+
+    print(f"\nAPI features included: {len(api_feature_cols)}")
+    print(api_feature_cols)
 
     # Debug
     missing = df["api_molecular_weight"].isna().sum()
-    print(f"Missing API properties: {missing}")
+    print(f"Missing API molecular weights: {missing}")
 
     # NEW: process parameters (hydration, solvent, extrusion, coating ...)
     # Must come AFTER the merge (merge resets the index, so this keeps X aligned).
     # NR is NULL in the database; here "not applicable" becomes 0/"none" and
-    # "applicable but not reported" becomes NaN + *_missing flag / "unknown".
+    # "applicable but not reported" becomes NaN
     process_features = encode_process_features(df)
 
     # Compute lipid features for each row in the dataset
@@ -82,25 +121,6 @@ def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path, dataset_
     df = pd.concat([df, lipid_features], axis=1)
     print("DF:", df.columns.tolist())
 
-    api_feature_cols = [
-        "api_molecular_weight",
-        "api_logp",
-        "api_rotatable_bond_count",
-        "api_hbond_acceptor_count",
-        "api_hbond_donor_count",
-        "api_heavy_atom_count",
-        "api_tpsa",
-        "api_complexity",
-        "api_defined_atom_stereocenter_count",
-        "api_defined_bond_stereocenter_count",
-        "api_number_of_rings"
-    ]
-
-    # Lag missing flags
-    for col in api_feature_cols:
-        df[f"{col}_missing"] = df[col].isna().astype(int)
-
-    missing_cols = [f"{col}_missing" for col in api_feature_cols]
     slot_fraction_cols = [
     "lipid_1_fraction",
     "lipid_2_fraction",
@@ -130,7 +150,6 @@ def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path, dataset_
     ] 
     + fraction_cols
     + api_feature_cols
-    + missing_cols
     + slot_fraction_cols
     + lipid_feature_cols
     )
@@ -153,8 +172,17 @@ def make_dataset(db_path: Path, api_db_path: Path, lipid_db_path: Path, dataset_
         ],
         axis=1
     )
+    row_feats = row_level_charge_features(
+        df, api_col="api", ph=process_features.get("hydration_ph")
+    )
+    X = pd.concat([X, row_feats], axis=1)
     y = df.loc[X.index, "ee_mean"]
     groups = df.loc[X.index, "api"]
+
+    tm_feats = tm_features(
+        X, X["hydration_temp_c"], room_flag=X.get("hydration_temp_room")
+    )
+    X = pd.concat([X, tm_feats], axis=1)
 
     print("X shape:", X.shape)
     print("y shape:", y.shape)

@@ -17,7 +17,6 @@ def get_lipid_profile(lipid_name, lipid_df):
     for col in lipid_df.columns:
         if col != "lipid_name":
             profile[f"lipid_{col}"] = row[col]
-            profile[f"lipid_{col}_missing"] = int(pd.isna(row[col]))
 
     return profile
 

@@ -18,7 +18,7 @@ Missing-value policy
   coating).  The database keeps NULL for both; `encode_process_features`
   separates them again using the parent Y/N column:
       not applicable -> 0 / "none"          (a real value: "nothing was done")
-      applicable but NR -> NaN + "_missing" flag / "unknown" category
+      applicable but NR -> NaN
 """
 from __future__ import annotations
 
@@ -348,7 +348,7 @@ def encode_process_features(df: pd.DataFrame, min_category_count: int = 2, verbo
     # ---- numeric --------------------------------------------------------------------
     f["hydration_ph"] = num("hydration_ph")
     f["hydration_temp_c"] = num("hydration_temp_c")
-    f["hydration_temp_room"] = num("hydration_temp_room").fillna(0)
+    f["hydration_temp_room"] = num("hydration_temp_room")
     for c in ["post_pegylation", "lyophilization", "extrusion_performed", "sonication", "coating", "dr_cycles"]:
         f[c] = num(c)
 
@@ -361,11 +361,6 @@ def encode_process_features(df: pd.DataFrame, min_category_count: int = 2, verbo
     n_layers = n_layers.mask((f["coating"] == 1) & (n_layers == 0))   # coated, layers NR
     n_layers = n_layers.mask(f["coating"].isna() & (n_layers == 0))   # coating unknown
     f["n_coating_layers"] = n_layers.mask(f["coating"] == 0, 0.0)
-
-    # missing flags only where something is actually missing (no constant columns)
-    for c in list(f.columns):
-        if c not in ("hydration_temp_room", "n_coating_layers") and f[c].isna().any():
-            f[f"{c}_missing"] = f[c].isna().astype(np.int8)
 
     # ---- categorical ---------------------------------------------------------------------
     def route_label(v):

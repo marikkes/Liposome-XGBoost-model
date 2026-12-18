@@ -1,0 +1,18 @@
+api,sequence,n_disulfides,c_term_amidated,n_term_blocked,charge_correction,verified,source,notes
+Cathelicidin (LL37),LLGDFFRKSKEKIGKEFKRIVQRIKDFLRNLVPRTES,0,no,no,0,yes,PubChem,"Free acid form assumed; check against the paper"
+Daptomycin,,0,no,no,0,yes,,"Cyclic lipopeptide with non-standard residues: no plain sequence"
+GLP-1,HAEGTFTSDVSSYLEGQAAKEFIAWLVKGR,0,yes,no,0,yes, PubChem,"7-36 amide assumed; check 7-37 / analogue"
+Human amylin,KCNTATCATQRLANFLVHSSNNFGAILSSTNVGSNTY,1,yes,no,0,yes,PubChem,"Cys2-Cys7 disulfide; amidated C-terminus"
+Indolicidin,ILPWKWPWWPWRR,0,yes,no,0,yes,PubChem,"C-terminal amide"
+Insulin bovine,GIVEQCCASVCSLYQLENYCN/FVNQHLCGSHLVEALYLVCGERGFFYTPKA,3,no,no,0,yes,UniProt,"A chain / B chain"
+Insulin human,GIVEQCCTSICSLYQLENYCN/FVNQHLCGSHLVEALYLVCGERGFFYTPKT,3,no,no,0,yes,UniProt,"A chain / B chain"
+Salmon calcitonin,CSNLSTCVLGKLSQELHKLQTYPRTNTGSGTP,1,yes,no,0,yes,PubChem,"Cys1-Cys7 disulfide; amidated C-terminus"
+Val-Pro-Pro,VPP,0,no,no,0,yes,PubChem,
+Ovalbumin peptide(323-339),ISQAVHAAHAEINEAGR,0,no,no,0,yes,PubChem,
+Microcin J25,GGAGHVPEYFVGIGTPISFYG,0,no,yes,1,yes,UniProt,"Lasso: Gly1 amine bonded to Glu8 side chain (N-term blocked; Glu8 acid consumed -> +1)"
+Liraglutide,HAEGTFTSDVSSYLEGQAAKEFIAWLVRGRG,0,no,no,-2,yes,UniProt,"Lys26 carries gGlu-palmitoyl: loses one amine, gains one acid (rough correction -2)"
+Micrococcin P1,,,,,,yes,,"Thiopeptide with modified residues: no plain sequence"
+Vancomycin,,,,,,yes,,"Glycopeptide with modified residues: no plain sequence"
+RLX2,DSWMEEVIKLCGRELVRAQIAICGMSTWS/XLYSALANKCCHVGCTKRSLARFC,3,no,no/yes,0,yes,PubChem,"Two chains (B/A); chain 2 starts with pyroglutamate (X, blocked N-term); 3 disulfides (1 intra, 2 inter)"
+P5 peptide,ELAAWCRWGFLLALLPPGIAG,0,no,no,0,yes,PubChem,"H-...-OH: free termini; single Cys = free thiol (no disulfide)"
+Leuprolide,XHWSYLLRP,0,yes,yes,0,yes,PubChem,"X = pyroglutamate (N-term blocked); D-Leu6 treated as Leu; C-terminal ethylamide (no carboxylate)"

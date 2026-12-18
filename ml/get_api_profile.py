@@ -1,6 +1,13 @@
 import sqlite3
 import pandas as pd
 from pathlib import Path
+import numpy as np
+
+API_EXCLUDED_COLUMNS = {
+    "descriptor_source",
+    "smiles",
+    "smiles_source",
+}
 
 def load_api_properties(db_path: Path):
     conn = sqlite3.connect(db_path)
@@ -14,9 +21,8 @@ def get_api_profile(api_name, api_df):
 
     profile = {}
     for col in api_df.columns:
-        if col != "api":
+        if col != "api" and col not in API_EXCLUDED_COLUMNS:
             profile[f"api_{col}"] = row[col]
-            profile[f"api_{col}_missing"] = int(pd.isna(row[col]))
 
     return profile
 
@@ -24,29 +30,34 @@ def preprocess_api_profile(api_profile, X_reference):
 
     api_profile = api_profile.copy()
 
-    for key in list(api_profile.keys()):
+    # Keep only features used by the trained model.
+    # Preserve missing numerical descriptors as NaN.
+    processed_profile = {}
 
-        # Skip missing flags themselves
-        if key.endswith("_missing"):
+    for key, value in api_profile.items():
+
+        if key not in X_reference.columns:
             continue
 
-        # Check whether the descriptor is missing
-        is_missing = pd.isna(api_profile[key])
+        processed_profile[key] = (
+            np.nan if pd.isna(value) else value
+        )
 
-        missing_key = key + "_missing"
+    # Check that all API features required by the model exist.
+    required_api_features = [
+        c for c in X_reference.columns
+        if c.startswith("api_")
+        and c != "api_to_lipid_ratio"
+    ]
 
-        # Make sure missing descriptors exist in the training features
-        if is_missing and key not in X_reference.columns:
-            raise KeyError(
-                f"API profile key '{key}' not found in reference feature set"
-            )
+    missing_features = [
+        c for c in required_api_features
+        if c not in processed_profile
+    ]
 
-        # Keep the missing flag consistent with the descriptor
-        if missing_key in X_reference.columns:
-            api_profile[missing_key] = int(is_missing)
+    if missing_features:
+        raise KeyError(
+            f"API profile lacks required features: {missing_features}"
+        )
 
-        # Preserve NaN instead of imputing with the training median
-        if is_missing:
-            api_profile[key] = float("nan")
-
-    return api_profile
+    return processed_profile
